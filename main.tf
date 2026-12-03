@@ -1,5 +1,5 @@
 resource "aws_s3_bucket" "bucket" {
-  bucket = var.bucketname
+  bucket = "${var.bucketname}-${var.environment}"
 
   tags = {
     env = var.environment

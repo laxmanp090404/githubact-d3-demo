@@ -4,13 +4,23 @@ name: Reusable Terraform Deployment
 on:
   workflow_call:
     inputs:
+      environment_name:
+        description: Deployment environment
+        required: true
+        type: string
+
       aws_role_arn:
         description: AWS IAM Role ARN
         required: true
         type: string
 
       aws_region:
-        description: AWS deployment region
+        description: AWS region
+        required: true
+        type: string
+
+      bucketname:
+        description: Base S3 bucket name
         required: true
         type: string
 
@@ -20,7 +30,7 @@ permissions:
 
 jobs:
   terraform-plan:
-    name: Terraform Init and Plan
+    name: Terraform Plan - ${{ inputs.environment_name }}
     runs-on: ubuntu-latest
 
     defaults:
@@ -52,18 +62,22 @@ jobs:
         run: terraform validate
 
       - name: Terraform Plan
-        run: terraform plan -input=false -out=tfplan
+        run: |
+          terraform plan -input=false  -out=tfplan \
+            -var="environment=${{ inputs.environment_name }}" \
+            -var="region=${{ inputs.aws_region }}" \
+            -var="bucketname=${{ inputs.bucketname }}"
 
       - name: Upload Terraform Plan
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: terraform-plan
+          name: terraform-plan-${{ inputs.environment_name }}
           path: tfplan
           retention-days: 1
 
   terraform-apply:
-    name: Terraform Apply
+    name: Terraform Apply - ${{ inputs.environment_name }}
     runs-on: ubuntu-latest
 
     needs: terraform-plan
@@ -71,7 +85,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     environment:
-      name: production
+      name: ${{ inputs.environment_name }}
 
     defaults:
       run:
@@ -89,7 +103,7 @@ jobs:
       - name: Download Terraform Plan
         uses: actions/download-artifact@v4
         with:
-          name: terraform-plan
+          name: terraform-plan-${{ inputs.environment_name }}
           path: .
 
       - name: Configure AWS credentials
