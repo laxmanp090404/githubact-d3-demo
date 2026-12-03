@@ -15,47 +15,19 @@ permissions:
   id-token: write
 
 jobs:
-  # terraform-deployment:
-  #   name: Call Terraform Deployment
+  terraform-deployment:
+    name: Deploy ${{ matrix.environment }}
+    strategy:
+      fail-fast: true
+      max-parallel: 1
 
-  #   uses: ./.github/workflows/reusable.yml
-
-  #   with:
-  #     aws_role_arn: ${{ vars.AWS_ROLE_ARN }}
-  #     aws_region: us-east-1
-  deploy-dev:
-    name: Deploy DEV
+      matrix:
+        environment: [dev,stage,prod]
 
     uses: ./.github/workflows/reusable.yml
 
     with:
-      environment_name: dev
-      aws_role_arn: ${{ vars.AWS_ROLE_ARN }}
-      aws_region: us-east-1
-      bucketname: laxman-bucket-github-pipe-0904
-
-  deploy-stage:
-    name: Deploy STAGE
-
-    needs: deploy-dev
-
-    uses: ./.github/workflows/reusable.yml
-
-    with:
-      environment_name: stage
-      aws_role_arn: ${{ vars.AWS_ROLE_ARN }}
-      aws_region: us-east-1
-      bucketname: laxman-bucket-github-pipe-0904
-
-  deploy-prod:
-    name: Deploy PROD
-
-    needs: deploy-stage
-
-    uses: ./.github/workflows/reusable.yml
-
-    with:
-      environment_name: prod
+      environment_name: ${{ matrix.environment }}
       aws_role_arn: ${{ vars.AWS_ROLE_ARN }}
       aws_region: us-east-1
       bucketname: laxman-bucket-github-pipe-0904
